@@ -3,134 +3,131 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>enzi-nia games</title>
-<meta name="description" content="ブラウザですぐ遊べる、小さなゲーム置き場。">
+<title>園児ニア games</title>
+<meta name="description" content="園児ニアのゲーム置き場。Steamで販売中のゲームと、ブラウザですぐ遊べるゲーム。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: 手作りのゲーム屋さん。気軽で、ちょっといたずらっぽい
-   IDEA: 夜の商店街に並ぶ小さなゲームの「お店」。1本ごとに看板と扉がある
-   PICTURE: いちばん上に、新作ゲームの扉（フレネミー検問所）を大きく
-   COLOUR and TYPE: 紙色の地、インクの紺、ゲームごとの看板色 / Dela Gothic One + Zen Maru Gothic
-   LAYOUT: 1カラム中心。新作を大きく、その下にゲームの棚。600px以下は縦積み */
-:root{color-scheme:light dark;--bg:light-dark(#f6efe6,#17131f);--card:light-dark(#fffaf4,#221c2c);--ink:light-dark(#1d1a2b,#f3ebe1);--mut:light-dark(#6b6275,#b3a9bd);--line:light-dark(#e6dccf,#352c40)}
+   IDEA: 小さなゲーム屋の店先。新作ポスター、Steamの棚、ブラウザゲームの棚
+   PICTURE: いちばん上に新作のSteamヘッダー画像を大きく、発売日を看板に
+   COLOUR and TYPE: 紙色の地、インクの紺、コーラルの差し色、Steamの紺 / Dela Gothic One + Zen Maru Gothic
+   LAYOUT: 1カラム中心。新作 → Steamのゲーム → ブラウザゲーム。600px以下は縦積み */
+:root{color-scheme:light dark;--bg:light-dark(#f6efe6,#17131f);--card:light-dark(#fffaf4,#221c2c);--ink:light-dark(#1d1a2b,#f3ebe1);--mut:light-dark(#6b6275,#b3a9bd);--line:light-dark(#e6dccf,#352c40);--acc:#ff5a4e;--steam:#1b2838}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Zen Maru Gothic",system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:"Dela Gothic One",sans-serif;font-weight:400;line-height:1.1;margin:0;text-wrap:balance}
+h1,h2,h3{font-family:"Dela Gothic One",sans-serif;font-weight:400;line-height:1.15;margin:0;text-wrap:balance}
 a{color:inherit}
-.wrap{max-width:980px;margin:0 auto;padding:0 max(5vw,16px)}
+.wrap{max-width:1040px;margin:0 auto;padding:0 max(5vw,16px)}
+.btn{display:inline-flex;align-items:center;gap:8px;text-decoration:none;font-weight:700;border-radius:12px;padding:10px 18px;min-height:46px}
+.btn:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+.steambtn{background:var(--steam);color:#fff}
+.img{position:relative;aspect-ratio:616/353;background:linear-gradient(135deg,#2a0f26,#ff5a4e);overflow:hidden}
+.img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.img span{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-family:"Dela Gothic One";font-size:22px;padding:12px;text-align:center}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 
 <style>
-.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;padding-block:22px}
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding-block:20px}
 .logo{font-family:"Dela Gothic One";font-size:22px;text-decoration:none;display:flex;align-items:center;gap:10px;white-space:nowrap}
-.logo i{width:34px;height:34px;border-radius:10px;background:#ff5a4e;display:grid;place-items:center;color:#fff;font-style:normal;font-size:18px;transform:rotate(-6deg)}
-.top p{margin:0;font-size:14px;color:var(--mut)}
+.logo i{width:36px;height:36px;border-radius:11px;background:var(--acc);display:grid;place-items:center;color:#fff;font-style:normal;font-size:17px;transform:rotate(-6deg)}
+.logo small{font:500 13px "Zen Maru Gothic";color:var(--mut)}
+.top nav{display:flex;gap:4px;flex-wrap:wrap}
+.top nav a{text-decoration:none;font-weight:700;font-size:15px;padding:8px 12px;border-radius:10px}
+.top nav a:hover{background:var(--line)}
 </style>
 <header class="wrap top">
-  <a class="logo" href="./"><i>e</i>enzi-nia games</a>
-  <p>ブラウザですぐ遊べる、小さなゲーム置き場</p>
+  <a class="logo" href="./"><i>園</i><span>園児ニア<br><small>enzi-nia games</small></span></a>
+  <nav><a href="#steam">Steamのゲーム</a><a href="#web">ブラウザゲーム</a></nav>
 </header>
 
 <style>
-.hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);border-radius:28px;overflow:hidden;background:#2a0f26;color:#f8e3dc;min-height:380px}
-.hero .art{position:relative;background:radial-gradient(ellipse at 50% 35%,#6a2c60,#2a0f26 72%)}
-.hero .art svg{position:absolute;inset:0;width:100%;height:100%}
-.hero .txt{padding:clamp(24px,4vw,44px);display:flex;flex-direction:column;justify-content:center;gap:14px}
-.badge{align-self:flex-start;background:#ff5a4e;color:#fff;font-weight:700;font-size:13px;padding:3px 12px;border-radius:99px}
-.hero h1{font-size:clamp(32px,5vw,48px)}
-.hero p{margin:0;max-width:30em;color:#e9cfd9}
-.tags{display:flex;flex-wrap:wrap;gap:6px;font-size:13px}
-.tags span{border:1px solid #f8e3dc55;border-radius:99px;padding:2px 10px}
-.play{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;background:#f8e3dc;color:#2a0f26;text-decoration:none;font-family:"Dela Gothic One";font-size:19px;padding:12px 28px;border-radius:14px;box-shadow:0 5px 0 #b89a92;min-height:48px}
-.play:active{transform:translateY(3px);box-shadow:0 2px 0 #b89a92}
-.play:focus-visible{outline:3px solid #ff5a4e;outline-offset:3px}
-.sway{transform-origin:100px 210px;animation:sway 3.5s ease-in-out infinite}
-@keyframes sway{50%{transform:rotate(2deg) translateY(-2px)}}
-@media(max-width:640px){.hero{grid-template-columns:1fr}.hero .art{height:250px}}
+.hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);border-radius:26px;overflow:hidden;background:var(--steam);color:#e9eef5}
+.hero .img{aspect-ratio:616/353;align-self:center}
+.hero .txt{padding:clamp(22px,4vw,40px);display:flex;flex-direction:column;justify-content:center;gap:12px}
+.date{align-self:flex-start;background:var(--acc);color:#fff;font-weight:700;font-size:14px;padding:4px 14px;border-radius:99px;white-space:nowrap}
+.hero h1{font-size:clamp(30px,4.6vw,46px);color:#fff}
+.hero p{margin:0;color:#c6d1de;max-width:30em}
+.hero .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.wish{background:#fff;color:var(--steam)}
+.hero .note{font-size:13px;color:#8fa1b6}
+@media(max-width:700px){.hero{grid-template-columns:1fr}}
 </style>
 <main class="wrap">
-  <section class="hero" aria-labelledby="newest">
-    <div class="art" aria-hidden="true">
-      <svg viewBox="0 0 400 320" preserveAspectRatio="xMidYMax slice">
-        <defs>
-          <radialGradient id="sk" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#ffe9d9"/><stop offset=".7" stop-color="#f6c6a8"/><stop offset="1" stop-color="#df9c80"/></radialGradient>
-          <linearGradient id="hr" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#8a5a3a"/><stop offset=".5" stop-color="#4a2a1e"/><stop offset="1" stop-color="#26140e"/></linearGradient>
-          <radialGradient id="ou" cx=".35" cy=".2" r=".9"><stop offset="0" stop-color="#ff8fb0"/><stop offset="1" stop-color="#b0305a"/></radialGradient>
-          <radialGradient id="ey" cx=".5" cy=".35" r=".65"><stop offset="0" stop-color="#7a4433"/><stop offset="1" stop-color="#1c0d10"/></radialGradient>
-        </defs>
-        <path d="M80 320 V140 Q80 40 200 40 Q320 40 320 140 V320Z" fill="#3d1838" stroke="#6b3a2a" stroke-width="14"/>
-        <rect x="80" y="280" width="240" height="40" fill="#1a0818" opacity=".7"/>
-        <g class="sway">
-          <ellipse cx="200" cy="316" rx="62" ry="6" fill="#0006"/>
-          <path d="M144 130 Q140 62 200 60 Q260 62 256 130 L262 245 Q200 262 138 245Z" fill="url(#hr)"/>
-          <path d="M190 176 h20 v30 h-20z" fill="#e3a585"/>
-          <path d="M140 320 Q140 206 200 198 Q260 206 260 320Z" fill="url(#ou)"/>
-          <ellipse cx="200" cy="132" rx="56" ry="54" fill="url(#sk)"/>
-          <path d="M144 136 Q144 70 200 68 Q256 70 256 136 Q246 104 220 98 Q212 116 190 110 Q166 106 144 136Z" fill="url(#hr)"/>
-          <ellipse cx="178" cy="143" rx="8" ry="10.5" fill="url(#ey)"/><ellipse cx="222" cy="143" rx="8" ry="10.5" fill="url(#ey)"/>
-          <circle cx="181" cy="138" r="3" fill="#fff"/><circle cx="225" cy="138" r="3" fill="#fff"/>
-          <ellipse cx="164" cy="158" rx="10" ry="5" fill="#ff7f86" opacity=".45"/><ellipse cx="236" cy="158" rx="10" ry="5" fill="#ff7f86" opacity=".45"/>
-          <path d="M190 168 Q204 172 212 160" fill="none" stroke="#9a3a44" stroke-width="3.5" stroke-linecap="round"/>
-        </g>
-        <g transform="translate(268 74) rotate(8)">
-          <rect x="0" y="0" width="70" height="52" rx="14" fill="#f8e3dc"/>
-          <path d="M14 50 l-6 16 l20 -14z" fill="#f8e3dc"/>
-          <text x="35" y="38" text-anchor="middle" font-family="Dela Gothic One, sans-serif" font-size="30" fill="#ff5a4e">?</text>
-        </g>
-      </svg>
-    </div>
-    <div class="txt">
-      <span class="badge">新作</span>
-      <h1 id="newest">フレネミー検問所</h1>
-      <p>今夜は4対4の合コン。入口に来る女友達と少しだけ話して、連れて行くか見送るかをその場で決めよう。フレネミーを連れて行ったら、合コンは崩壊する。</p>
-      <div class="tags"><span>判断ゲーム</span><span>スマホ縦持ち</span><span>1プレイ5分</span></div>
-      <a class="play" href="./frenemy/">あそぶ ▶</a>
-    </div>
-  </section>
+  <section class="hero" aria-labelledby="newest" id="hero"></section>
 </main>
 
 <style>
-.shelf{padding-block:clamp(36px,6vw,64px)}
-.shelf h2{font-size:clamp(24px,3.5vw,32px);margin-bottom:18px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:16px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden;text-decoration:none;display:flex;flex-direction:column;transition:transform .2s}
-a.card:hover{transform:translateY(-4px)}
-a.card:focus-visible{outline:3px solid #ff5a4e;outline-offset:3px}
-.card .sign{height:120px;display:grid;place-items:center;font-family:"Dela Gothic One";font-size:26px;color:#fff;padding:0 16px;text-align:center}
+.sec{padding-block:clamp(36px,6vw,60px) 0}
+.sec h2{font-size:clamp(24px,3.4vw,32px)}
+.sec .lead{margin:6px 0 18px;color:var(--mut)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden;display:flex;flex-direction:column}
 .card .body{padding:14px 16px 18px;display:flex;flex-direction:column;gap:6px;flex:1}
+.card .meta{display:flex;flex-wrap:wrap;gap:6px;font-size:13px}
+.card .meta span{border:1px solid var(--line);border-radius:99px;padding:1px 10px;color:var(--mut);white-space:nowrap}
+.card .meta .y{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .card h3{font-size:19px}
 .card p{margin:0;font-size:15px;color:var(--mut)}
-.card .go{margin-top:auto;padding-top:8px;font-weight:700;font-size:15px}
-.card.soon{border-style:dashed;background:transparent}
-.card.soon .sign{color:var(--mut);background:repeating-linear-gradient(-45deg,transparent 0 10px,var(--line) 10px 20px)}
+.card .act{margin-top:auto;padding-top:10px}
+.card.soon .img{filter:grayscale(.3)}
+.lock{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--mut);min-height:46px}
 </style>
-<section class="wrap shelf" aria-labelledby="all">
-  <h2 id="all">ゲーム一覧</h2>
-  <div class="grid" id="grid"></div>
+<section class="wrap sec" id="steam" aria-labelledby="steamh">
+  <h2 id="steamh">Steamのゲーム</h2>
+  <p class="lead">ウィッシュリストやレビューがとても励みになります。</p>
+  <div class="grid" id="steamGrid"></div>
+</section>
+
+<section class="wrap sec" id="web" aria-labelledby="webh">
+  <h2 id="webh">ブラウザですぐ遊べる</h2>
+  <p class="lead">インストール不要。スマホでも遊べます。</p>
+  <div class="grid" id="webGrid"></div>
 </section>
 
 <style>
-.foot{border-top:1px solid var(--line);padding-block:22px 32px;font-size:14px;color:var(--mut);display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
+.foot{border-top:1px solid var(--line);margin-top:clamp(40px,6vw,64px);padding-block:22px 32px;font-size:14px;color:var(--mut);display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
 </style>
 <footer class="wrap foot">
-  <span>© enzi-nia</span>
-  <span>どのゲームも無料・登録なしで遊べます</span>
+  <span>© 園児ニア</span>
+  <span>ブラウザゲームは無料・登録なしで遊べます</span>
 </footer>
 
 <script>
 {
-// ゲームを増やすときは、この一覧に1行足すだけ
-const GAMES=[
-  {title:'フレネミー検問所',url:'./frenemy/',desc:'女友達がフレンドかフレネミーかを見抜いて、合コンを成功させる判断ゲーム。',color:'#2a0f26',accent:'#ff5a4e'},
+// ── ここを書き換えるだけで更新できます ──
+// Steamのゲーム（新しい順）。hero:true のものが一番上に大きく出ます
+const STEAM=[
+  {title:'チンザゲーム',year:'2026',date:'2026年12月8日 発売',hero:true,
+   desc:'ムダ毛を操作して3Dの部屋を動き回る3Dアクションゲームです！ ムダ毛特有のふわふわ浮遊やくっつきを駆使して目的地まで無事にたどり着こう！',
+   tags:['3Dアクション','おバカ','体験版あり'],
+   url:'https://store.steampowered.com/app/4357470/',
+   img:'./chinza.jpg'},
+  {title:'彼氏の周りにいたら嫌な女友達を拳でわからせるゲーム',year:'2025',date:'2025年11月27日 発売',
+   desc:'彼氏の周りにいたら嫌な女友達を拳でわからせる恋愛格闘アクションゲーム! アイツらに言葉は通じない、拳で分からせるしかない。',
+   tags:['恋愛格闘アクション','体験版あり'],
+   url:'https://store.steampowered.com/app/3769790/',
+   img:'./kareshi.jpg'},
 ];
+// ブラウザゲーム。open:false の間は「近日公開」になり、リンクは出ません
+const WEB=[
+  {title:'フレネミー検問所',year:'2026',open:false,soon:'近日公開',
+   desc:'合コン前、入口に来る女友達がフレンドかフレネミーかを見抜く判断ゲーム。連れて行く3人を間違えると、合コンは崩壊する。',
+   tags:['判断ゲーム','スマホ縦持ち','無料'],url:'./frenemy/'},
+];
+// ──────────────────────────────
+
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-document.getElementById('grid').innerHTML=GAMES.map(g=>`<a class="card" href="${esc(g.url)}"><div class="sign" style="background:linear-gradient(135deg,${esc(g.color)},${esc(g.accent)})">${esc(g.title)}</div><div class="body"><h3>${esc(g.title)}</h3><p>${esc(g.desc)}</p><span class="go">あそぶ →</span></div></a>`).join('')
- +'<div class="card soon"><div class="sign">COMING SOON</div><div class="body"><h3>次のゲーム</h3><p>ただいま準備中です。</p></div></div>';
+const pic=g=>`<div class="img"><span>${esc(g.title)}</span>${g.img?`<img src="${esc(g.img)}" alt="${esc(g.title)}" loading="lazy" onerror="this.remove()">`:''}</div>`;
+const meta=g=>`<div class="meta"><span class="y">${esc(g.year)}</span>${g.tags.map(t=>`<span>${esc(t)}</span>`).join('')}</div>`;
+const h=STEAM.find(g=>g.hero);
+if(h)document.getElementById('hero').innerHTML=`${pic(h)}<div class="txt"><span class="date">${esc(h.date)}</span><h1 id="newest">${esc(h.title)}</h1><p>${esc(h.desc)}</p><div class="row"><a class="btn wish" href="${esc(h.url)}">Steamでウィッシュリストに追加</a></div><span class="note">Steamのストアページが開きます</span></div>`;
+document.getElementById('steamGrid').innerHTML=STEAM.map(g=>`<article class="card">${pic(g)}<div class="body">${meta(g)}<h3>${esc(g.title)}</h3><p>${esc(g.desc)}</p><p style="font-size:13px">${esc(g.date)}</p><div class="act"><a class="btn steambtn" href="${esc(g.url)}">Steamで見る →</a></div></div></article>`).join('');
+document.getElementById('webGrid').innerHTML=WEB.map(g=>`<article class="card ${g.open?'':'soon'}">${pic(g)}<div class="body">${meta(g)}<h3>${esc(g.title)}</h3><p>${esc(g.desc)}</p><div class="act">${g.open?`<a class="btn steambtn" style="background:var(--acc)" href="${esc(g.url)}">あそぶ ▶</a>`:`<span class="lock">${esc(g.soon)}</span>`}</div></div></article>`).join('');
 }
 </script>
 </body>
