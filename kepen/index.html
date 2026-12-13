@@ -45,6 +45,10 @@ main{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;p
 .stage.checker{background-image:linear-gradient(45deg,#E6E2DC 25%,transparent 25%),linear-gradient(-45deg,#E6E2DC 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#E6E2DC 75%),linear-gradient(-45deg,transparent 75%,#E6E2DC 75%);background-size:24px 24px;background-position:0 0,0 12px,12px -12px,-12px 0}
 .stage img.trace{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
+.size-in{gap:6px}
+.size-in input[type=number]{width:84px;font:inherit;font-size:14px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;font-variant-numeric:tabular-nums}
+.size-in span{color:var(--sub);font-size:13px}
+.size-in button{min-height:34px;padding:4px 10px}
 #status{font-size:13px;color:var(--sub);min-height:1.4em;margin-top:10px}
 @media (max-width:760px){.app{flex-direction:column}aside{width:auto;border-right:0;border-bottom:1px solid var(--line);max-height:46vh}}
 </style>
@@ -84,7 +88,12 @@ main{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;p
     <option value="1920x1080">1920 × 1080</option>
     <option value="2048x1024">2048 × 1024</option>
     <option value="1024x1024">1024 × 1024</option>
+    <option value="1080x1920">1080 × 1920（縦長）</option>
+    <option value="512x512">512 × 512</option>
+    <option value="custom">自由に指定</option>
   </select>
+  <div class="inline size-in"><input type="number" id="cw" min="16" max="4096" step="1" value="1536" aria-label="幅（px）"><span>×</span><input type="number" id="ch" min="16" max="4096" step="1" value="1024" aria-label="高さ（px）"><span>px</span><button type="button" id="swap" title="縦横を入れ替える" aria-label="縦横を入れ替える">⇄</button></div>
+  <p class="hint">幅と高さは 16〜4096px の間で自由に決められます。描いた毛は位置そのままで残ります。</p>
   <div class="inline" style="margin-top:10px"><label for="bg" style="flex:none">背景</label>
     <select id="bg"><option value="transparent">透明</option><option value="#FFFFFF">白</option><option value="#E7B9A0">肌色</option><option value="#141414">黒</option></select></div>
   <div class="inline"><button type="button" id="traceBtn" style="flex:1">なぞる用の画像を読み込む</button><input type="file" id="traceFile" accept="image/*" hidden></div>
@@ -117,7 +126,7 @@ main{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;p
 (() => {
   const $ = id => document.getElementById(id);
   const cv = $('cv'), ctx = cv.getContext('2d'), stage = $('stage');
-  const RES = 2; // 内部解像度の倍率（保存もこの解像度）
+  let RES = 2; // 内部解像度の倍率（保存もこの解像度。大きいキャンバスでは自動で下げる）
   let W = 1536, H = 1024;
 
   const sliders = ['width','amp','wave','crinkle','jitter','taper','count','spread','lenvar','traceOp','rootSize'];
@@ -318,9 +327,14 @@ main{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;p
   }
 
   // ---------- キャンバスの大きさ ----------
+  const clampSize = v => Math.max(16, Math.min(4096, Math.round(+v || 0)));
   function setSize(){
-    [W, H] = $('size').value.split('x').map(Number);
-    cv.width = W*RES; cv.height = H*RES;
+    W = clampSize($('cw').value); H = clampSize($('ch').value);
+    $('cw').value = W; $('ch').value = H;
+    const preset = W + 'x' + H;
+    $('size').value = [...$('size').options].some(o => o.value === preset) ? preset : 'custom';
+    RES = Math.min(2, Math.sqrt(16e6 / (W*H)));   // ブラウザの上限を超えないように
+    cv.width = Math.round(W*RES); cv.height = Math.round(H*RES);
     fitStage();
     render();
   }
@@ -366,7 +380,13 @@ main{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;p
   for (const id of [...sliders, 'color','rootColor','root','shine','bg']){
     $(id).addEventListener('input', () => { readParams(); updateBgClass(); $('trace').style.opacity = P.traceOp; requestRender(); saveDraft(); });
   }
-  $('size').addEventListener('change', () => { setSize(); saveDraft(); });
+  $('size').addEventListener('change', () => {
+    if ($('size').value === 'custom'){ $('cw').focus(); return; }
+    const [w, h] = $('size').value.split('x'); $('cw').value = w; $('ch').value = h;
+    setSize(); saveDraft();
+  });
+  for (const id of ['cw','ch']) $(id).addEventListener('change', () => { setSize(); saveDraft(); });
+  $('swap').addEventListener('click', () => { const w = $('cw').value; $('cw').value = $('ch').value; $('ch').value = w; setSize(); saveDraft(); });
   window.addEventListener('resize', fitStage);
 
   $('undo').addEventListener('click', () => { strokes.pop(); render(); saveDraft(); });
@@ -414,7 +434,7 @@ main{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;p
   const KEY = 'hairpen-draft-v1';
   function saveDraft(){
     try {
-      const params = {}; for (const id of [...sliders,'color','rootColor','size','bg']) params[id] = $(id).value;
+      const params = {}; for (const id of [...sliders,'color','rootColor','cw','ch','bg']) params[id] = $(id).value;
       params.root = $('root').checked; params.shine = $('shine').checked;
       localStorage.setItem(KEY, JSON.stringify({ params, strokes }));
     } catch (e) {}
@@ -426,6 +446,8 @@ main{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;p
         const el = $(k); if (!el) continue;
         if (el.type === 'checkbox') el.checked = v; else el.value = v;
       }
+      const ps = d.params || {};
+      if (ps.size && !ps.cw && ps.size.includes('x')){ const [w, h] = ps.size.split('x'); $('cw').value = w; $('ch').value = h; } // 古い下書き
       if (Array.isArray(d.strokes)) strokes = d.strokes;
     } catch (e) {}
   }
