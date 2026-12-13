@@ -74,6 +74,8 @@ main{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;p
   <div class="inline"><input type="color" id="color" value="#16120F" aria-label="毛の色"><label for="color">毛</label>
     <input type="color" id="rootColor" value="#F3EEE4" aria-label="毛根の色"><label for="rootColor">毛根</label></div>
   <div class="inline"><input type="checkbox" id="root" checked><label for="root">毛根を付ける</label></div>
+  <div class="row" id="rootSizeRow"><label for="rootSize">毛根の大きさ</label><output id="rootSize_o"></output><input type="range" id="rootSize" min="0.3" max="3" step="0.05" value="1"></div>
+  <p class="hint">毛根を付けないときは、根元が丸く細まった形になります。</p>
   <div class="inline"><input type="checkbox" id="shine" checked><label for="shine">ツヤを付ける</label></div>
 
   <h2>キャンバス</h2>
@@ -118,12 +120,13 @@ main{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;p
   const RES = 2; // 内部解像度の倍率（保存もこの解像度）
   let W = 1536, H = 1024;
 
-  const sliders = ['width','amp','wave','crinkle','jitter','taper','count','spread','lenvar','traceOp'];
+  const sliders = ['width','amp','wave','crinkle','jitter','taper','count','spread','lenvar','traceOp','rootSize'];
   const P = {};
   function readParams(){
     for (const k of sliders){ P[k] = parseFloat($(k).value); $(k+'_o').textContent = (+$(k).value).toString(); }
     P.color = $('color').value; P.rootColor = $('rootColor').value;
     P.root = $('root').checked; P.shine = $('shine').checked; P.bg = $('bg').value;
+    $('rootSize').disabled = !P.root; $('rootSizeRow').style.opacity = P.root ? 1 : 0.45;
   }
 
   /** @type {{pts:{x:number,y:number}[], seed:number}[]} */
@@ -197,7 +200,10 @@ main{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;p
       center.push({x: base[i].x + nb[i].x*d, y: base[i].y + nb[i].y*d});
       const tipW = Math.pow(1 - t, 0.4 + P.taper*1.4);
       const wob = 0.88 + 0.12*Math.sin(s*0.21 + ph2);
-      widths.push(Math.max(0.35, P.width*(1 - P.taper + P.taper*tipW)*wob));
+      // 毛根なし：根元を少し細くして自然に始める
+      let baseW = 1;
+      if (!P.root){ const u = Math.min(1, s/(P.width*3 + 6)); baseW = 0.45 + 0.55*u*u*(3-2*u); }
+      widths.push(Math.max(0.35, P.width*(1 - P.taper + P.taper*tipW)*wob*baseW));
     }
     return { center: smooth(center, 1), widths };
   }
@@ -213,6 +219,26 @@ main{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;p
     return { left, right, nn };
   }
 
+  // 毛の輪郭（根元・毛先とも丸く閉じる）
+  function outline(s){
+    const { left, right, nn } = ribbon(s);
+    const c = s.center, n = c.length, pts = [];
+    const cap = (i, dir, from, to) => { // 半円で left/right をつなぐ
+      const h = s.widths[i]/2, N = 8;
+      for (let k=1;k<N;k++){
+        const th = Math.PI*k/N;
+        const cs = Math.cos(th), sn = Math.sin(th);
+        pts.push({ x: c[i].x + nn[i].x*h*from*cs + nn[i].tx*h*sn*dir,
+                   y: c[i].y + nn[i].y*h*from*cs + nn[i].ty*h*sn*dir });
+      }
+    };
+    for (const p of left) pts.push(p);
+    cap(n-1, 1, 1);                              // 毛先：left → right
+    for (let i=right.length-1;i>=0;i--) pts.push(right[i]);
+    if (!P.root) cap(0, -1, -1);                 // 根元：right → left（毛根があるときは隠れるので省略）
+    return { pts, nn };
+  }
+
   function strandsFor(stroke){
     const base = smooth(resample(stroke.pts, STEP), 3);
     const list = [];
@@ -225,11 +251,10 @@ main{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;p
 
   // ---------- 描画（Canvas） ----------
   function drawStrand(g, s){
-    const { left, right, nn } = ribbon(s);
+    const { pts, nn } = outline(s);
     g.beginPath();
-    g.moveTo(left[0].x, left[0].y);
-    for (let i=1;i<left.length;i++) g.lineTo(left[i].x, left[i].y);
-    for (let i=right.length-1;i>=0;i--) g.lineTo(right[i].x, right[i].y);
+    g.moveTo(pts[0].x, pts[0].y);
+    for (let i=1;i<pts.length;i++) g.lineTo(pts[i].x, pts[i].y);
     g.closePath();
     g.fillStyle = P.color; g.fill();
 
@@ -252,10 +277,11 @@ main{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;p
       g.save();
       g.translate(c0.x, c0.y);
       g.rotate(Math.atan2(n0.ty, n0.tx));
+      const k = P.rootSize;
       g.beginPath();
-      g.ellipse(-rw*0.4, 0, rw*1.25, rw*0.85, 0, 0, Math.PI*2);
+      g.ellipse(-rw*0.4*k, 0, rw*1.25*k, rw*0.85*k, 0, 0, Math.PI*2);
       g.fillStyle = P.rootColor; g.fill();
-      g.lineWidth = Math.max(0.6, rw*0.18); g.strokeStyle = P.color; g.stroke();
+      g.lineWidth = Math.max(0.6, rw*0.18*Math.sqrt(k)); g.strokeStyle = P.color; g.stroke();
       g.restore();
     }
   }
@@ -276,15 +302,15 @@ main{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;p
     parts.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`);
     if (P.bg !== 'transparent') parts.push(`<rect width="${W}" height="${H}" fill="${P.bg}"/>`);
     for (const st of strokes) for (const s of strandsFor(st)){
-      const { left, right, nn } = ribbon(s);
-      let d = `M${f(left[0].x)} ${f(left[0].y)}`;
-      for (let i=1;i<left.length;i++) d += `L${f(left[i].x)} ${f(left[i].y)}`;
-      for (let i=right.length-1;i>=0;i--) d += `L${f(right[i].x)} ${f(right[i].y)}`;
+      const { pts, nn } = outline(s);
+      let d = `M${f(pts[0].x)} ${f(pts[0].y)}`;
+      for (let i=1;i<pts.length;i++) d += `L${f(pts[i].x)} ${f(pts[i].y)}`;
       parts.push(`<path d="${d}Z" fill="${P.color}"/>`);
       if (P.root){
         const c0 = s.center[0], n0 = nn[0], rw = s.widths[0];
         const ang = Math.atan2(n0.ty, n0.tx)*180/Math.PI;
-        parts.push(`<ellipse cx="${f(-rw*0.4)}" cy="0" rx="${f(rw*1.25)}" ry="${f(rw*0.85)}" fill="${P.rootColor}" stroke="${P.color}" stroke-width="${f(Math.max(0.6,rw*0.18))}" transform="translate(${f(c0.x)} ${f(c0.y)}) rotate(${f(ang)})"/>`);
+        const k = P.rootSize;
+        parts.push(`<ellipse cx="${f(-rw*0.4*k)}" cy="0" rx="${f(rw*1.25*k)}" ry="${f(rw*0.85*k)}" fill="${P.rootColor}" stroke="${P.color}" stroke-width="${f(Math.max(0.6,rw*0.18*Math.sqrt(k)))}" transform="translate(${f(c0.x)} ${f(c0.y)}) rotate(${f(ang)})"/>`);
       }
     }
     parts.push('</svg>');
