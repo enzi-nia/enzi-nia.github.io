@@ -84,7 +84,6 @@ main{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;p
 
   <h2>キャンバス</h2>
   <select id="size" aria-label="キャンバスの大きさ">
-    <option value="1536x1024">1536 × 1024</option>
     <option value="1920x1080">1920 × 1080</option>
     <option value="2048x1024">2048 × 1024</option>
     <option value="1024x1024">1024 × 1024</option>
@@ -92,7 +91,7 @@ main{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;p
     <option value="512x512">512 × 512</option>
     <option value="custom">自由に指定</option>
   </select>
-  <div class="inline size-in"><input type="number" id="cw" min="16" max="4096" step="1" value="1536" aria-label="幅（px）"><span>×</span><input type="number" id="ch" min="16" max="4096" step="1" value="1024" aria-label="高さ（px）"><span>px</span><button type="button" id="swap" title="縦横を入れ替える" aria-label="縦横を入れ替える">⇄</button></div>
+  <div class="inline size-in"><input type="number" id="cw" min="16" max="4096" step="1" value="1920" aria-label="幅（px）"><span>×</span><input type="number" id="ch" min="16" max="4096" step="1" value="1080" aria-label="高さ（px）"><span>px</span><button type="button" id="swap" title="縦横を入れ替える" aria-label="縦横を入れ替える">⇄</button></div>
   <p class="hint">幅と高さは 16〜4096px の間で自由に決められます。描いた毛は位置そのままで残ります。</p>
   <div class="inline" style="margin-top:10px"><label for="bg" style="flex:none">背景</label>
     <select id="bg"><option value="transparent">透明</option><option value="#FFFFFF">白</option><option value="#E7B9A0">肌色</option><option value="#141414">黒</option></select></div>
@@ -127,7 +126,7 @@ main{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;p
   const $ = id => document.getElementById(id);
   const cv = $('cv'), ctx = cv.getContext('2d'), stage = $('stage');
   let RES = 2; // 内部解像度の倍率（保存もこの解像度。大きいキャンバスでは自動で下げる）
-  let W = 1536, H = 1024;
+  let W = 1920, H = 1080;
 
   const sliders = ['width','amp','wave','crinkle','jitter','taper','count','spread','lenvar','traceOp','rootSize'];
   const P = {};
