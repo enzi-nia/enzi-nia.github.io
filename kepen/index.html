@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>毛ペン（陰毛ジェネレーター）</title>
+<meta name="description" content="マウスでなぞった線が縮れた毛になるお絵かきツール。PNG・SVGで保存できます。無料・登録なし。">
+<meta property="og:title" content="毛ペン（陰毛ジェネレーター）">
+<meta property="og:description" content="なぞった線が縮れた毛になるお絵かきツール。PNG・SVGで保存できます。">
+<meta property="og:image" content="https://enzi-nia.github.io/kepen/thumb.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<style>
+:root{
+  --bg:#F4F2EE; --panel:#FFFFFF; --ink:#1B1A18; --sub:#5E5A55; --line:#DCD7D0; --accent:#B5482A; --accent-ink:#FFFFFF;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:'Noto Sans JP',system-ui,sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:16px;padding:12px 20px;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
+header h1{font-size:18px;margin:0;font-weight:700;letter-spacing:.02em}
+header p{margin:0;font-size:13px;color:var(--sub)}
+header nav{margin-left:auto;display:flex;gap:14px;font-size:13px}
+header nav a{color:var(--sub)}
+header nav a:hover{color:var(--ink)}
+.app{flex:1;display:flex;min-height:0}
+aside{width:300px;flex:none;overflow:auto;background:var(--panel);border-right:1px solid var(--line);padding:16px 18px 24px}
+aside h2{font-size:13px;margin:20px 0 8px;color:var(--sub);font-weight:700;letter-spacing:.04em}
+aside h2:first-child{margin-top:0}
+.row{display:grid;grid-template-columns:1fr 44px;align-items:center;gap:4px 10px;margin:8px 0}
+.row label{font-size:14px}
+.row output{font-size:13px;color:var(--sub);text-align:right;font-variant-numeric:tabular-nums}
+.row input[type=range]{grid-column:1 / -1;width:100%;accent-color:var(--accent)}
+.inline{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:14px}
+.inline input[type=color]{width:44px;height:32px;border:1px solid var(--line);border-radius:6px;padding:2px;background:#fff}
+select{font:inherit;font-size:14px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;width:100%}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+button{font:inherit;font-size:14px;min-height:40px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+button:hover{border-color:#B9B2A9}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
+button:disabled{opacity:.45;cursor:default}
+.hint{font-size:12px;color:var(--sub);line-height:1.6;margin:6px 0 0}
+main{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto}
+.stage{position:relative;box-shadow:0 0 0 1px var(--line);background-color:#fff;touch-action:none}
+.stage.checker{background-image:linear-gradient(45deg,#E6E2DC 25%,transparent 25%),linear-gradient(-45deg,#E6E2DC 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#E6E2DC 75%),linear-gradient(-45deg,transparent 75%,#E6E2DC 75%);background-size:24px 24px;background-position:0 0,0 12px,12px -12px,-12px 0}
+.stage img.trace{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
+#status{font-size:13px;color:var(--sub);min-height:1.4em;margin-top:10px}
+@media (max-width:760px){.app{flex-direction:column}aside{width:auto;border-right:0;border-bottom:1px solid var(--line);max-height:46vh}}
+</style>
+</head>
+<body>
+<header>
+  <h1>毛ペン</h1>
+  <p>マウスでなぞった線が、縮れた毛になります。描き始めが毛根です。</p>
+  <nav><a href="../">← 園児ニア</a><a href="https://github.com/enzi-nia/enzi-nia.github.io/tree/main/kepen">ソースコード（自由に改造OK）</a></nav>
+</header>
+<div class="app">
+<aside>
+  <h2>毛の形</h2>
+  <div class="row"><label for="width">太さ</label><output id="width_o"></output><input type="range" id="width" min="1" max="24" step="0.5" value="7"></div>
+  <div class="row"><label for="amp">うねりの大きさ</label><output id="amp_o"></output><input type="range" id="amp" min="0" max="40" step="1" value="12"></div>
+  <div class="row"><label for="wave">うねりの間隔</label><output id="wave_o"></output><input type="range" id="wave" min="10" max="160" step="1" value="46"></div>
+  <div class="row"><label for="crinkle">縮れ（ギザギザ）</label><output id="crinkle_o"></output><input type="range" id="crinkle" min="0" max="1" step="0.05" value="0.55"></div>
+  <div class="row"><label for="jitter">ランダムな揺れ</label><output id="jitter_o"></output><input type="range" id="jitter" min="0" max="6" step="0.1" value="1.6"></div>
+  <div class="row"><label for="taper">毛先の細さ</label><output id="taper_o"></output><input type="range" id="taper" min="0" max="1" step="0.05" value="0.75"></div>
+
+  <h2>本数</h2>
+  <div class="row"><label for="count">1本の線から出す本数</label><output id="count_o"></output><input type="range" id="count" min="1" max="12" step="1" value="1"></div>
+  <div class="row"><label for="spread">広がり</label><output id="spread_o"></output><input type="range" id="spread" min="0" max="40" step="1" value="8"></div>
+  <div class="row"><label for="lenvar">長さのばらつき</label><output id="lenvar_o"></output><input type="range" id="lenvar" min="0" max="0.6" step="0.05" value="0.2"></div>
+
+  <h2>色</h2>
+  <div class="inline"><input type="color" id="color" value="#16120F" aria-label="毛の色"><label for="color">毛</label>
+    <input type="color" id="rootColor" value="#F3EEE4" aria-label="毛根の色"><label for="rootColor">毛根</label></div>
+  <div class="inline"><input type="checkbox" id="root" checked><label for="root">毛根を付ける</label></div>
+  <div class="inline"><input type="checkbox" id="shine" checked><label for="shine">ツヤを付ける</label></div>
+
+  <h2>キャンバス</h2>
+  <select id="size" aria-label="キャンバスの大きさ">
+    <option value="1536x1024">1536 × 1024</option>
+    <option value="1920x1080">1920 × 1080</option>
+    <option value="2048x1024">2048 × 1024</option>
+    <option value="1024x1024">1024 × 1024</option>
+  </select>
+  <div class="inline" style="margin-top:10px"><label for="bg" style="flex:none">背景</label>
+    <select id="bg"><option value="transparent">透明</option><option value="#FFFFFF">白</option><option value="#E7B9A0">肌色</option><option value="#141414">黒</option></select></div>
+  <div class="inline"><button type="button" id="traceBtn" style="flex:1">なぞる用の画像を読み込む</button><input type="file" id="traceFile" accept="image/*" hidden></div>
+  <div class="row"><label for="traceOp">なぞる画像の濃さ</label><output id="traceOp_o"></output><input type="range" id="traceOp" min="0" max="1" step="0.05" value="0.3"></div>
+  <p class="hint">なぞる用の画像は下敷きです。保存した画像には入りません。画像はどこにも送信されません。</p>
+
+  <h2>操作</h2>
+  <div class="btns">
+    <button type="button" id="undo">1本もどす</button>
+    <button type="button" id="reroll">最後の毛並みを変える</button>
+    <button type="button" id="rerollAll">全部の毛並みを変える</button>
+    <button type="button" id="clear">全部消す</button>
+  </div>
+  <div class="btns">
+    <button type="button" class="primary" id="savePng">PNGで保存</button>
+    <button type="button" class="primary" id="saveSvg">SVGで保存</button>
+  </div>
+  <p class="hint">設定を変えると、描いた毛すべてに反映されます。Ctrl+Z でも1本もどせます。</p>
+  <div id="status" role="status"></div>
+</aside>
+<main>
+  <div class="stage checker" id="stage">
+    <img class="trace" id="trace" alt="" hidden>
+    <canvas id="cv" aria-label="毛を描くキャンバス"></canvas>
+  </div>
+</main>
+</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const cv = $('cv'), ctx = cv.getContext('2d'), stage = $('stage');
+  const RES = 2; // 内部解像度の倍率（保存もこの解像度）
+  let W = 1536, H = 1024;
+
+  const sliders = ['width','amp','wave','crinkle','jitter','taper','count','spread','lenvar','traceOp'];
+  const P = {};
+  function readParams(){
+    for (const k of sliders){ P[k] = parseFloat($(k).value); $(k+'_o').textContent = (+$(k).value).toString(); }
+    P.color = $('color').value; P.rootColor = $('rootColor').value;
+    P.root = $('root').checked; P.shine = $('shine').checked; P.bg = $('bg').value;
+  }
+
+  /** @type {{pts:{x:number,y:number}[], seed:number}[]} */
+  let strokes = [];
+  let drawing = null;
+
+  // ---------- 乱数 ----------
+  function rng(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+  const newSeed = () => (Math.random()*2**31)|0;
+
+  // ---------- 線の下ごしらえ ----------
+  function resample(pts, step){
+    if (pts.length < 2) return pts.slice();
+    const out = [pts[0]]; let carry = 0;
+    for (let i=1;i<pts.length;i++){
+      let a = pts[i-1], b = pts[i];
+      let dx=b.x-a.x, dy=b.y-a.y, d=Math.hypot(dx,dy);
+      if (d===0) continue;
+      let t = step - carry;
+      while (t <= d){ out.push({x:a.x+dx*t/d, y:a.y+dy*t/d}); t += step; }
+      carry = d - (t - step);
+    }
+    return out;
+  }
+  function smooth(pts, k){
+    if (pts.length < 3) return pts;
+    const out = [];
+    for (let i=0;i<pts.length;i++){
+      let sx=0, sy=0, n=0;
+      for (let j=Math.max(0,i-k); j<=Math.min(pts.length-1,i+k); j++){ sx+=pts[j].x; sy+=pts[j].y; n++; }
+      out.push({x:sx/n, y:sy/n});
+    }
+    out[0] = pts[0]; out[out.length-1] = pts[pts.length-1];
+    return out;
+  }
+  function normals(pts){
+    const n = [];
+    for (let i=0;i<pts.length;i++){
+      const a = pts[Math.max(0,i-1)], b = pts[Math.min(pts.length-1,i+1)];
+      let tx=b.x-a.x, ty=b.y-a.y, l=Math.hypot(tx,ty)||1;
+      n.push({x:-ty/l, y:tx/l, tx:tx/l, ty:ty/l});
+    }
+    return n;
+  }
+
+  // ---------- 1本の毛を作る ----------
+  const STEP = 2;
+  function makeStrand(base, seed){
+    const r = rng(seed);
+    const N = base.length; if (N < 3) return null;
+    const lenF = 1 - r()*P.lenvar;
+    const n = Math.max(3, Math.floor(N*lenF));
+    const L = (n-1)*STEP;
+    const nb = normals(base);
+    const spread = (r()-0.5)*2*P.spread;
+    const wl1 = P.wave*(0.7+r()*0.6), wl2 = wl1*(0.22+r()*0.16);
+    const ph1 = r()*Math.PI*2, ph2 = r()*Math.PI*2, ph3 = r()*Math.PI*2;
+    const ampMod = 0.6 + r()*0.8;
+    let j = 0;
+    const center = [], widths = [];
+    for (let i=0;i<n;i++){
+      const s = i*STEP, t = L>0 ? s/L : 0;
+      const env = Math.min(1, t*5) * (0.75 + 0.25*Math.sin(s/(wl1*3.1)+ph3)); // 根元はまっすぐ気味
+      const ph = (s/wl1 + ph1/(Math.PI*2)) % 1;
+      const tri = 1 - 4*Math.abs(ph - 0.5);                 // 三角波＝カクッと縮れる
+      const sn = Math.sin(2*Math.PI*s/wl1 + ph1);
+      const main = sn*(1-P.crinkle) + tri*P.crinkle;
+      const fine = Math.sin(2*Math.PI*s/wl2 + ph2) * 0.35 * P.crinkle;
+      j = (j + (r()-0.5)*P.jitter) * 0.92;
+      const d = P.amp*ampMod*env*(main + fine) + j + spread*(0.3 + 0.7*t);
+      center.push({x: base[i].x + nb[i].x*d, y: base[i].y + nb[i].y*d});
+      const tipW = Math.pow(1 - t, 0.4 + P.taper*1.4);
+      const wob = 0.88 + 0.12*Math.sin(s*0.21 + ph2);
+      widths.push(Math.max(0.35, P.width*(1 - P.taper + P.taper*tipW)*wob));
+    }
+    return { center: smooth(center, 1), widths };
+  }
+
+  function ribbon(strand){
+    const c = strand.center, w = strand.widths, nn = normals(c);
+    const left = [], right = [];
+    for (let i=0;i<c.length;i++){
+      const h = w[i]/2;
+      left.push({x:c[i].x+nn[i].x*h, y:c[i].y+nn[i].y*h});
+      right.push({x:c[i].x-nn[i].x*h, y:c[i].y-nn[i].y*h});
+    }
+    return { left, right, nn };
+  }
+
+  function strandsFor(stroke){
+    const base = smooth(resample(stroke.pts, STEP), 3);
+    const list = [];
+    for (let k=0;k<P.count;k++){
+      const s = makeStrand(base, stroke.seed + k*7919);
+      if (s) list.push(s);
+    }
+    return list;
+  }
+
+  // ---------- 描画（Canvas） ----------
+  function drawStrand(g, s){
+    const { left, right, nn } = ribbon(s);
+    g.beginPath();
+    g.moveTo(left[0].x, left[0].y);
+    for (let i=1;i<left.length;i++) g.lineTo(left[i].x, left[i].y);
+    for (let i=right.length-1;i>=0;i--) g.lineTo(right[i].x, right[i].y);
+    g.closePath();
+    g.fillStyle = P.color; g.fill();
+
+    if (P.shine){
+      g.beginPath();
+      const c = s.center;
+      for (let i=0;i<c.length;i++){
+        const o = s.widths[i]*0.18;
+        const x = c[i].x + nn[i].x*o, y = c[i].y + nn[i].y*o;
+        i ? g.lineTo(x,y) : g.moveTo(x,y);
+      }
+      g.strokeStyle = 'rgba(255,255,255,0.22)';
+      g.lineWidth = Math.max(0.4, P.width*0.16);
+      g.lineCap = 'round'; g.lineJoin = 'round';
+      g.stroke();
+    }
+
+    if (P.root){
+      const c0 = s.center[0], n0 = nn[0], rw = s.widths[0];
+      g.save();
+      g.translate(c0.x, c0.y);
+      g.rotate(Math.atan2(n0.ty, n0.tx));
+      g.beginPath();
+      g.ellipse(-rw*0.4, 0, rw*1.25, rw*0.85, 0, 0, Math.PI*2);
+      g.fillStyle = P.rootColor; g.fill();
+      g.lineWidth = Math.max(0.6, rw*0.18); g.strokeStyle = P.color; g.stroke();
+      g.restore();
+    }
+  }
+
+  function render(){
+    ctx.setTransform(RES,0,0,RES,0,0);
+    ctx.clearRect(0,0,W,H);
+    if (P.bg !== 'transparent'){ ctx.fillStyle = P.bg; ctx.fillRect(0,0,W,H); }
+    const all = drawing ? strokes.concat([drawing]) : strokes;
+    for (const st of all) for (const s of strandsFor(st)) drawStrand(ctx, s);
+    $('undo').disabled = $('reroll').disabled = $('rerollAll').disabled = $('clear').disabled = strokes.length === 0;
+  }
+
+  // ---------- SVG ----------
+  const f = v => Math.round(v*10)/10;
+  function buildSvg(){
+    const parts = [];
+    parts.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`);
+    if (P.bg !== 'transparent') parts.push(`<rect width="${W}" height="${H}" fill="${P.bg}"/>`);
+    for (const st of strokes) for (const s of strandsFor(st)){
+      const { left, right, nn } = ribbon(s);
+      let d = `M${f(left[0].x)} ${f(left[0].y)}`;
+      for (let i=1;i<left.length;i++) d += `L${f(left[i].x)} ${f(left[i].y)}`;
+      for (let i=right.length-1;i>=0;i--) d += `L${f(right[i].x)} ${f(right[i].y)}`;
+      parts.push(`<path d="${d}Z" fill="${P.color}"/>`);
+      if (P.root){
+        const c0 = s.center[0], n0 = nn[0], rw = s.widths[0];
+        const ang = Math.atan2(n0.ty, n0.tx)*180/Math.PI;
+        parts.push(`<ellipse cx="${f(-rw*0.4)}" cy="0" rx="${f(rw*1.25)}" ry="${f(rw*0.85)}" fill="${P.rootColor}" stroke="${P.color}" stroke-width="${f(Math.max(0.6,rw*0.18))}" transform="translate(${f(c0.x)} ${f(c0.y)}) rotate(${f(ang)})"/>`);
+      }
+    }
+    parts.push('</svg>');
+    return parts.join('\n');
+  }
+
+  // ---------- キャンバスの大きさ ----------
+  function setSize(){
+    [W, H] = $('size').value.split('x').map(Number);
+    cv.width = W*RES; cv.height = H*RES;
+    fitStage();
+    render();
+  }
+  function fitStage(){
+    const main = stage.parentElement;
+    const maxW = main.clientWidth - 40, maxH = main.clientHeight - 40;
+    const s = Math.min(maxW / W, maxH / H, 1);
+    stage.style.width = (W*s) + 'px';
+    stage.style.height = (H*s) + 'px';
+  }
+  function updateBgClass(){ stage.classList.toggle('checker', P.bg === 'transparent'); stage.style.backgroundColor = P.bg === 'transparent' ? '#fff' : P.bg; }
+
+  // ---------- 入力 ----------
+  function toCanvas(e){
+    const r = cv.getBoundingClientRect();
+    return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height };
+  }
+  cv.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    cv.setPointerCapture(e.pointerId);
+    drawing = { pts:[toCanvas(e)], seed:newSeed() };
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!drawing) return;
+    const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+    for (const ev of evs){
+      const p = toCanvas(ev), last = drawing.pts[drawing.pts.length-1];
+      if (Math.hypot(p.x-last.x, p.y-last.y) > 1.5) drawing.pts.push(p);
+    }
+    requestRender();
+  });
+  const finish = () => {
+    if (!drawing) return;
+    if (drawing.pts.length > 2) strokes.push(drawing);
+    drawing = null; render(); saveDraft();
+  };
+  cv.addEventListener('pointerup', finish);
+  cv.addEventListener('pointercancel', finish);
+
+  let pending = false;
+  function requestRender(){ if (pending) return; pending = true; requestAnimationFrame(() => { pending = false; render(); }); }
+
+  for (const id of [...sliders, 'color','rootColor','root','shine','bg']){
+    $(id).addEventListener('input', () => { readParams(); updateBgClass(); $('trace').style.opacity = P.traceOp; requestRender(); saveDraft(); });
+  }
+  $('size').addEventListener('change', () => { setSize(); saveDraft(); });
+  window.addEventListener('resize', fitStage);
+
+  $('undo').addEventListener('click', () => { strokes.pop(); render(); saveDraft(); });
+  $('reroll').addEventListener('click', () => { if (strokes.length){ strokes[strokes.length-1].seed = newSeed(); render(); saveDraft(); } });
+  $('rerollAll').addEventListener('click', () => { strokes.forEach(s => s.seed = newSeed()); render(); saveDraft(); });
+
+  let clearArmed = false, clearTimer = 0;
+  $('clear').addEventListener('click', () => {
+    if (!clearArmed){ clearArmed = true; $('clear').textContent = 'もう一度押すと消えます'; clearTimer = setTimeout(() => { clearArmed = false; $('clear').textContent = '全部消す'; }, 2500); return; }
+    clearTimeout(clearTimer); clearArmed = false; $('clear').textContent = '全部消す';
+    strokes = []; render(); saveDraft();
+  });
+
+  window.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.target.closest('input,select')){ e.preventDefault(); strokes.pop(); render(); saveDraft(); }
+  });
+
+  // なぞる用の画像
+  $('traceBtn').addEventListener('click', () => $('traceFile').click());
+  $('traceFile').addEventListener('change', () => {
+    const file = $('traceFile').files[0]; if (!file) return;
+    const img = $('trace'); img.src = URL.createObjectURL(file); img.hidden = false; img.style.opacity = P.traceOp;
+    $('traceBtn').textContent = 'なぞる用の画像を変える';
+  });
+
+  // ---------- 保存 ----------
+  const status = msg => { $('status').textContent = msg; };
+  function offer(filename, data){
+    if (!strokes.length){ status('まだ毛が描かれていません。'); return; }
+    const blob = data instanceof Blob ? data : new Blob([data], { type: 'image/svg+xml' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    status(filename + ' を保存しました。');
+  }
+  $('savePng').addEventListener('click', () => {
+    render();
+    cv.toBlob(b => offer('hair.png', b), 'image/png');
+  });
+  $('saveSvg').addEventListener('click', () => offer('hair.svg', buildSvg()));
+
+  // ---------- 下書きの保存（このブラウザだけ） ----------
+  const KEY = 'hairpen-draft-v1';
+  function saveDraft(){
+    try {
+      const params = {}; for (const id of [...sliders,'color','rootColor','size','bg']) params[id] = $(id).value;
+      params.root = $('root').checked; params.shine = $('shine').checked;
+      localStorage.setItem(KEY, JSON.stringify({ params, strokes }));
+    } catch (e) {}
+  }
+  function loadDraft(){
+    try {
+      const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (!d) return;
+      for (const [k,v] of Object.entries(d.params || {})){
+        const el = $(k); if (!el) continue;
+        if (el.type === 'checkbox') el.checked = v; else el.value = v;
+      }
+      if (Array.isArray(d.strokes)) strokes = d.strokes;
+    } catch (e) {}
+  }
+
+  loadDraft();
+  readParams(); updateBgClass();
+  setSize();
+})();
+</script>
+</body>
+</html>

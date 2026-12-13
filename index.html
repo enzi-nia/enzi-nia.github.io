@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>園児ニア games</title>
-<meta name="description" content="園児ニアのゲーム置き場。Steamで販売中のゲームと、ブラウザですぐ遊べるゲーム。">
+<meta name="description" content="園児ニアのゲーム置き場。Steamで販売中のゲームと、ブラウザですぐ遊べるゲーム、便利ツール。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -42,7 +42,7 @@ a{color:inherit}
 </style>
 <header class="wrap top">
   <a class="logo" href="./"><i>園</i><span>園児ニア<br><small>enzi-nia games</small></span></a>
-  <nav><a href="#steam">Steamのゲーム</a><a href="#web">ブラウザゲーム</a></nav>
+  <nav><a href="#steam">Steamのゲーム</a><a href="#web">ブラウザゲーム</a><a href="#tools">便利ツール</a></nav>
 </header>
 
 <style>
@@ -89,12 +89,18 @@ a{color:inherit}
   <div class="grid" id="webGrid"></div>
 </section>
 
+<section class="wrap sec" id="tools" aria-labelledby="toolsh">
+  <h2 id="toolsh">便利ツール</h2>
+  <p class="lead">ゲーム制作のついでに作った道具です。ソースはGitHubで公開中、自由に改造できます。</p>
+  <div class="grid" id="toolGrid"></div>
+</section>
+
 <style>
 .foot{border-top:1px solid var(--line);margin-top:clamp(40px,6vw,64px);padding-block:22px 32px;font-size:14px;color:var(--mut);display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
 </style>
 <footer class="wrap foot">
   <span>© 園児ニア</span>
-  <span>ブラウザゲームは無料・登録なしで遊べます</span>
+  <span>ブラウザゲームと便利ツールは無料・登録なしで使えます</span>
 </footer>
 
 <script>
@@ -122,6 +128,13 @@ const WEB=[
    desc:'散らかった机に隠れたムダ毛3本を、物をどかして最速で見つけるタイムアタック。全20ステージ。',
    tags:['探しもの','スマホ縦持ち','無料'],url:'./mudage/'},
 ];
+// 便利ツール。src にGitHubのURLを入れると「ソースを見る」が出ます
+const TOOLS=[
+  {title:'毛ペン（陰毛ジェネレーター）',year:'2026',
+   desc:'マウスでなぞった線が縮れた毛になるお絵かきツール。うねりや縮れを調整して、PNG・SVGで保存できます。',
+   tags:['お絵かき','PNG / SVG','無料'],url:'./kepen/',img:'./kepen/thumb.png',
+   src:'https://github.com/enzi-nia/enzi-nia.github.io/tree/main/kepen'},
+];
 // ──────────────────────────────
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -131,6 +144,7 @@ const h=STEAM.find(g=>g.hero);
 if(h)document.getElementById('hero').innerHTML=`${pic(h)}<div class="txt"><span class="date">${esc(h.date)}</span><h1 id="newest">${esc(h.title)}</h1><p>${esc(h.desc)}</p><div class="row"><a class="btn wish" href="${esc(h.url)}">Steamでウィッシュリストに追加</a></div><span class="note">Steamのストアページが開きます</span></div>`;
 document.getElementById('steamGrid').innerHTML=STEAM.map(g=>`<article class="card">${pic(g)}<div class="body">${meta(g)}<h3>${esc(g.title)}</h3><p>${esc(g.desc)}</p><p style="font-size:13px">${esc(g.date)}</p><div class="act"><a class="btn steambtn" href="${esc(g.url)}">Steamで見る →</a></div></div></article>`).join('');
 document.getElementById('webGrid').innerHTML=WEB.map(g=>`<article class="card ${g.open?'':'soon'}">${pic(g)}<div class="body">${meta(g)}<h3>${esc(g.title)}</h3><p>${esc(g.desc)}</p><div class="act">${g.open?`<a class="btn steambtn" style="background:var(--acc)" href="${esc(g.url)}">あそぶ ▶</a>`:`<span class="lock">${esc(g.soon)}</span>`}</div></div></article>`).join('');
+document.getElementById('toolGrid').innerHTML=TOOLS.map(g=>`<article class="card">${pic(g)}<div class="body">${meta(g)}<h3>${esc(g.title)}</h3><p>${esc(g.desc)}</p><div class="act" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><a class="btn steambtn" style="background:var(--acc)" href="${esc(g.url)}">つかう ▶</a>${g.src?`<a class="btn" style="border:1px solid var(--line)" href="${esc(g.src)}">ソースを見る</a>`:''}</div></div></article>`).join('');
 }
 </script>
 </body>
