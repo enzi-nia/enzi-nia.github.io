@@ -1,33 +1,46 @@
 // 効果音はすべてその場で合成（音声ファイルなし）
-let ac, out, noise, muted = false, hushed = false;
+let ac, out, probe, noise, muted = false, hushed = false, dead = false, woke = 0, seenT = -1;
 export const hush = v => { hushed = v; };
 export const setMuted = m => { muted = m; if (out) out.gain.value = m ? 0 : .8; };
-export function unlock(only) {
-  if (!ac) {
-    if (only) return;
-    const C = self.AudioContext || self.webkitAudioContext; if (!C) return;
-    ac = new C(); out = ac.createGain(); out.gain.value = muted ? 0 : .8;
-    const lim = ac.createDynamicsCompressor(); out.connect(lim); lim.connect(ac.destination);
-    noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noise.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  }
-  ac.resume?.();
+function build() {
+  const C = self.AudioContext || self.webkitAudioContext; if (!C) return;
+  try { ac?.close()?.catch?.(() => {}); } catch { /* すでに閉じている */ }
+  ac = new C(); dead = false; seenT = -1; out = ac.createGain(); out.gain.value = muted ? 0 : .8;
+  const lim = ac.createDynamicsCompressor(); out.connect(lim); lim.connect(ac.destination); probe = ac.createAnalyser(); probe.fftSize = 32; lim.connect(probe);
+  noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noise.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
 }
+const resume = () => { try { ac.resume?.()?.catch?.(() => {}); } catch { /* 次の操作でもう一度 */ } };
+export function unlock(only) { if (!ac) { if (only) return; build(); woke = performance.now(); } if (ac) resume(); }
+// スマホは電話・画面オフ・別アプリで音声が止まる。再開は「指を離した時」しか許されないので、そのたびに起こす
+const wake = () => { if (!ac) return; if (dead) build(); if (ac.state !== 'running') { woke = performance.now(); resume(); } };
+for (const t of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(t, wake, { capture: true, passive: true });
+const hide = () => { if (ac?.state === 'running') try { ac.suspend().catch(() => {}); } catch { /* 何もしない */ } seenT = -1; };
+document.addEventListener('visibilitychange', () => { if (document.hidden) hide(); else if (ac) resume(); });
+addEventListener('pagehide', hide); addEventListener('pageshow', () => { if (ac) resume(); });
+// 起こしても戻らない・動いているふりで止まっている・出力が壊れた → 次に指を離した時に作り直す
+const peek = new Float32Array(32);
+setInterval(() => {
+  if (!ac || document.hidden) return; const now = performance.now();
+  if (ac.state !== 'running') { if (woke && now - woke > 900) dead = true; return; }
+  if (ac.currentTime === seenT) dead = true; seenT = ac.currentTime; woke = 0;
+  probe.getFloatTimeDomainData?.(peek); if (peek.some(v => !Number.isFinite(v))) dead = true;
+}, 700);
 const rnd3 = (a, b) => a + Math.random() * (b - a);
 const env = (v, a, d, t) => { const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); g.connect(out); return g; };
 function hiss(f0, f1, q, v, a, d, w = 0, type = 'bandpass') {
   const t = ac.currentTime + w, s = ac.createBufferSource(), f = ac.createBiquadFilter(); s.buffer = noise; s.loop = true;
   f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + a + d);
-  s.connect(f).connect(env(v, a, d, t)); s.start(t, Math.random() * .5); s.stop(t + a + d + .05);
+  const e = env(v, a, d, t); s.onended = () => e.disconnect(); s.connect(f).connect(e); s.start(t, Math.random() * .5); s.stop(t + a + d + .05);
 }
 function tone(f0, f1, v, d, w = 0, type = 'sine', a = .002) {
   const t = ac.currentTime + w, o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + d * .6);
-  o.connect(env(v, a, d, t)); o.start(t); o.stop(t + d + .05);
+  const e = env(v, a, d, t); o.onended = () => e.disconnect(); o.connect(e); o.start(t); o.stop(t + d + .05);
 }
 function koto(f, w, v = .4) { // Karplus–Strong の撥弦
   const sr = ac.sampleRate, n = sr * 1.8 | 0, b = ac.createBuffer(1, n, sr), d = b.getChannelData(0), p = Math.round(sr / f);
   for (let i = 0; i < n; i++) d[i] = i < p ? Math.random() * 2 - 1 : (d[i - p] + d[i - p + 1]) * .498;
-  const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; g.gain.value = v; s.connect(g).connect(out); s.start(ac.currentTime + w);
+  const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; g.gain.value = v; s.onended = () => g.disconnect(); s.connect(g).connect(out); s.start(ac.currentTime + w);
 }
 const S = {
   whoosh() { hiss(900, 3800, 1.4, .3, .03, .13); },
@@ -51,4 +64,4 @@ const S = {
   boom(w = 0) { hiss(240, 60, .6, .8, .003, .8, w, 'lowpass'); hiss(5000, 2500, .5, .07, .1, .8, w + .12); },
   caw() { for (const w of [0, .42]) { tone(620, 470, .14, .26, w, 'sawtooth', .03); tone(660, 500, .1, .26, w, 'square', .03); } }
 };
-export const sfx = (n, ...a) => { if (ac && !muted && !hushed) try { S[n](...a); } catch { /* 音が出なくても遊べる */ } };
+export const sfx = (n, ...a) => { if (ac && !muted && !hushed && (ac.state === 'running' || performance.now() - woke < 600)) try { S[n](...a); } catch { /* 音が出なくても遊べる */ } };
